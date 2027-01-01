@@ -13,8 +13,8 @@ on:
 
 permissions:
   contents: read
-  # The provenance attestation proving the tarball was built from this commit in this workflow
-  # rather than uploaded from a laptop.
+  # Signs in to npm without a token, and attests that the tarball was built from this commit in
+  # this workflow rather than uploaded from a laptop.
   id-token: write
 
 jobs:
@@ -49,11 +49,10 @@ jobs:
             exit 1
           fi
 
-      # Publishes with the org-level `NPM_TOKEN` secret: a granular npm token for `@iveri` with
-      # read and write, set to bypass 2FA because a workflow cannot answer a one-time code. npm caps
-      # such a token at 90 days, so a release refused with `E404` on the PUT is the token having
-      # expired, not a missing package — replace the secret and re-run the job.
+      # No npm token: npm trusts this workflow of this repository and checks the run's own OIDC
+      # identity (`id-token: write` above). The name `release.yml` is part of that setting, so
+      # renaming this file breaks publishing until the package's trusted publisher on npm is
+      # replaced. `npm trust list <package>` shows it.
       - run: npm publish --access public
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
